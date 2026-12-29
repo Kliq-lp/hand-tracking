@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Kamehameha — Hand Tracking | Kliq</title>
+<meta name="description" content="Controle poderes de anime com as mãos usando a webcam: Kamehameha e Genki Dama com hand tracking no navegador.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖐️</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="palco">
+  <video id="camera" autoplay playsinline muted></video>
+  <canvas id="tela"></canvas>
+
+  <header class="topo">
+    <div class="logo">🖐️ HAND TRACKING</div>
+    <div id="status" class="status">pronto pra começar</div>
+  </header>
+
+  <section id="inicio" class="inicio">
+    <div class="cartao">
+      <p class="selo">O VERDADEIRO MOTIVO DE APRENDER PROGRAMAÇÃO</p>
+      <h1>Poderes de anime<br>com as suas <span>mãos</span> 🐉</h1>
+      <p class="sub">A câmera lê suas mãos em tempo real (hand tracking) e transforma seus gestos em poder. Nada é gravado nem enviado — tudo roda no seu navegador.</p>
+      <div class="gestos">
+        <div class="gesto"><strong>🤲 KAMEHAMEHA</strong><span>Junte as duas mãos na frente do corpo, carregue a esfera… e afaste pra soltar o raio!</span></div>
+        <div class="gesto"><strong>🙌 GENKI DAMA</strong><span>Levante as duas mãos acima da cabeça e segure: a esfera cresce.</span></div>
+        <div class="gesto"><strong>✌️ TELETRANSPORTE</strong><span>Primeiro fotografe o fundo vazio (botão na tela), depois encoste dois dedos na testa: você some! Repita pra voltar.</span></div>
+        <div class="gesto"><strong>👋 ESQUELETO</strong><span>Mostre a mão aberta pra câmera e veja os 21 pontos rastreados.</span></div>
+      </div>
+      <button id="btn-camera" class="btn-principal">📷 Permitir câmera e começar</button>
+      <button id="btn-demo" class="btn-demo">Ver modo demo (sem câmera)</button>
+      <p id="erro" class="erro" hidden></p>
+      <p class="dica">Funciona no celular e no PC. Fique num lugar iluminado e enquadre as mãos.</p>
+    </div>
+  </section>
+
+  <div id="poder" class="poder" hidden></div>
+  <button id="btn-fundo" class="btn-fundo" hidden>📷 Fotografar fundo vazio</button>
+  <div class="rodape">feito com MediaPipe Hands · Kliq</div>
+</main>
+<script type="module" src="script.js"></script>
+</body>
+</html>

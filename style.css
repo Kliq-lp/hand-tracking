@@ -1,0 +1,32 @@
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--amarelo:#ffd21f;--azul:#38b6ff;--fundo:#0b1026}
+html,body{height:100%;background:var(--fundo);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.palco{position:fixed;inset:0}
+#camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);background:radial-gradient(ellipse at 50% 35%,#2a3566,#0b1026 70%)}
+#tela{position:absolute;inset:0;width:100%;height:100%}
+.topo{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;z-index:5;pointer-events:none}
+.logo{font-weight:900;letter-spacing:.12em;font-size:14px;text-shadow:0 2px 12px #000}
+.status{font-size:13px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:999px;backdrop-filter:blur(6px)}
+.inicio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;z-index:6;background:linear-gradient(180deg,rgba(11,16,38,.25),rgba(11,16,38,.75))}
+.inicio[hidden]{display:none}
+.cartao{max-width:560px;width:100%;max-height:92dvh;overflow:auto;background:rgba(13,18,44,.88);border:1px solid rgba(255,210,31,.35);border-radius:24px;padding:28px;backdrop-filter:blur(10px);box-shadow:0 30px 80px rgba(0,0,0,.55);text-align:center}
+.selo{font-size:11px;letter-spacing:.22em;color:var(--amarelo);font-weight:800}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:12px 0}
+h1 span{color:var(--amarelo)}
+.sub{color:#cdd6ff;line-height:1.55;font-size:15px}
+.gestos{display:grid;gap:10px;margin:20px 0;text-align:left}
+.gesto{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:13px 15px;display:grid;gap:3px}
+.gesto strong{font-size:15px}
+.gesto span{color:#cdd6ff;font-size:13.5px;line-height:1.45}
+.btn-principal{width:100%;border:0;cursor:pointer;background:linear-gradient(135deg,#ffd21f,#ff8a1f);color:#241300;font-weight:900;font-size:17px;padding:16px;border-radius:999px;box-shadow:0 12px 34px rgba(255,170,31,.4)}
+.btn-principal:active{transform:scale(.98)}
+.btn-demo{width:100%;margin-top:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font-weight:700;font-size:15px;padding:13px;border-radius:999px;cursor:pointer}
+.erro{margin-top:14px;background:rgba(255,70,70,.15);border:1px solid rgba(255,70,70,.5);color:#ffd7d7;border-radius:14px;padding:12px;font-size:14px;line-height:1.5}
+.dica{margin-top:14px;color:#93a2d8;font-size:12.5px}
+.poder{position:absolute;left:0;right:0;bottom:9%;text-align:center;z-index:5;font-weight:1000;font-size:clamp(38px,9vw,92px);letter-spacing:.04em;color:#fff;text-shadow:0 0 18px var(--azul),0 0 55px var(--azul),0 4px 0 rgba(0,0,0,.35);pointer-events:none;animation:pulso .5s ease-in-out infinite alternate}
+.poder.genki{text-shadow:0 0 18px #7ee2ff,0 0 60px #38b6ff,0 0 110px #fff}
+@keyframes pulso{from{transform:scale(1)}to{transform:scale(1.05)}}
+.rodape{position:absolute;bottom:10px;right:14px;font-size:11.5px;color:rgba(255,255,255,.65);z-index:5;text-shadow:0 1px 6px #000}
+@media (max-width:560px){.cartao{padding:22px 18px}.topo{padding:12px}}
+
+.btn-fundo{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:7;border:1px solid rgba(255,210,31,.6);background:rgba(0,0,0,.55);color:#ffe97a;font-weight:800;font-size:14px;padding:11px 18px;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px)}
