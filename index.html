@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Kamehameha — Hand Tracking | Kliq</title>
-<meta name="description" content="Controle poderes de anime com as mãos usando a webcam: Kamehameha e Genki Dama com hand tracking no navegador.">
+<meta name="description" content="Controle poderes de anime com as mãos usando a webcam: Kamehameha, Genki Dama e teletransporte invisível com hand tracking no navegador.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖐️</text></svg>">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main class="palco">
@@ -18,16 +18,18 @@
     <div id="status" class="status">pronto pra começar</div>
   </header>
 
+  <div id="girar" class="girar">📱↔️ Vire o celular deitado pra ficar melhor</div>
+
   <section id="inicio" class="inicio">
     <div class="cartao">
       <p class="selo">O VERDADEIRO MOTIVO DE APRENDER PROGRAMAÇÃO</p>
       <h1>Poderes de anime<br>com as suas <span>mãos</span> 🐉</h1>
-      <p class="sub">A câmera lê suas mãos em tempo real (hand tracking) e transforma seus gestos em poder. Nada é gravado nem enviado — tudo roda no seu navegador.</p>
+      <p class="sub">A câmera lê suas mãos em tempo real (hand tracking) e transforma seus gestos em poder. Nada é gravado nem enviado — tudo roda no seu navegador. No celular, use <strong>deitado (horizontal)</strong>.</p>
       <div class="gestos">
         <div class="gesto"><strong>🤲 KAMEHAMEHA</strong><span>Junte as duas mãos na frente do corpo, carregue a esfera… e afaste pra soltar o raio!</span></div>
         <div class="gesto"><strong>🙌 GENKI DAMA</strong><span>Levante as duas mãos acima da cabeça e segure: a esfera cresce.</span></div>
-        <div class="gesto"><strong>✌️ TELETRANSPORTE</strong><span>Primeiro fotografe o fundo vazio (botão na tela), depois encoste dois dedos na testa: você some! Repita pra voltar.</span></div>
-        <div class="gesto"><strong>👋 ESQUELETO</strong><span>Mostre a mão aberta pra câmera e veja os 21 pontos rastreados.</span></div>
+        <div class="gesto"><strong>✌️ TELETRANSPORTE INVISÍVEL</strong><span>Toque em “Fotografar fundo”, saia do quadro na contagem e volte. Dois dedos na testa: você some de verdade e fica invisível. Repita o gesto (ou toque em Voltar) pra reaparecer.</span></div>
+        <div class="gesto"><strong>👋 ESQUELETO</strong><span>Mostre a mão aberta pra câmera e veja os 21 pontos rastreados, suaves.</span></div>
       </div>
       <button id="btn-camera" class="btn-principal">📷 Permitir câmera e começar</button>
       <button id="btn-demo" class="btn-demo">Ver modo demo (sem câmera)</button>
@@ -43,13 +45,16 @@
   </section>
 
   <div id="poder" class="poder" hidden></div>
+  <div id="contagem" class="contagem" hidden></div>
+  <div id="invisivel" class="invisivel" hidden>👻 você está invisível — dois dedos na testa pra voltar</div>
   <div id="controles" class="controles" hidden>
-    <button id="btn-fundo" class="btn-ctl">📷 Fotografar fundo vazio</button>
+    <button id="btn-fundo" class="btn-ctl destaque">📷 Fotografar fundo vazio</button>
+    <button id="btn-voltar" class="btn-ctl voltar" hidden>✌️ Voltar (reaparecer)</button>
     <button id="btn-trocar" class="btn-ctl">🔄 Trocar câmera</button>
     <button id="btn-retry" class="btn-ctl" hidden>↻ Tentar de novo</button>
   </div>
   <div class="rodape">feito com MediaPipe Hands · Kliq</div>
 </main>
-<script type="module" src="script.js?v=2"></script>
+<script type="module" src="script.js?v=3"></script>
 </body>
 </html>
