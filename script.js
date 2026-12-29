@@ -10,6 +10,27 @@ const erroEl = document.getElementById('erro');
 
 const CONEXOES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 let landmarker = null, rodando = false, ultimoTempoVideo = -1;
+let streamAtual = null, facingAtual = 'user', espelhado = true, abrindoCamera = false;
+const passosEl = document.getElementById('passos');
+const controlesEl = document.getElementById('controles');
+const btnCamera = document.getElementById('btn-camera');
+const btnTrocar = document.getElementById('btn-trocar');
+const btnRetry = document.getElementById('btn-retry');
+
+function marcarPasso(nome, estado){
+  passosEl.hidden = false;
+  const li = passosEl.querySelector(`[data-passo="${nome}"]`);
+  if (li){ li.classList.remove('ativo','ok','falhou'); if (estado) li.classList.add(estado); }
+}
+function mostrarErro(titulo, e, dica){
+  const detalhe = e ? `${e.name || 'Erro'}: ${e.message || e}` : '';
+  erroEl.hidden = false;
+  erroEl.innerHTML = '';
+  const forte = document.createElement('strong'); forte.textContent = titulo; erroEl.append(forte);
+  if (dica){ const p = document.createElement('div'); p.textContent = dica; erroEl.append(p); }
+  if (detalhe){ const c = document.createElement('code'); c.textContent = 'Erro exato: ' + detalhe; erroEl.append(c); }
+  console.error(titulo, e);
+}
 let carga = 0, raioAte = 0, raioDe = null, genki = 0;
 let sumido=false, flashAte=0, gestoDesde=0, fundoFoto=null;
 const demo = new URLSearchParams(location.search).has('demo');
@@ -22,7 +43,7 @@ function ponto(p){
   const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
   const escala = Math.max(canvas.width / vw, canvas.height / vh);
   const ox = (canvas.width - vw * escala) / 2, oy = (canvas.height - vh * escala) / 2;
-  return { x: ox + (1 - p.x) * vw * escala, y: oy + p.y * vh * escala };
+  return { x: ox + (espelhado ? 1 - p.x : p.x) * vw * escala, y: oy + p.y * vh * escala };
 }
 const dist = (a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
 
@@ -174,32 +195,133 @@ function loopDemo(agora){
 }
 
 // ---------- Câmera + MediaPipe ----------
-async function iniciarCamera(){
-  erroEl.hidden = true;
-  statusEl.textContent = '⏳ carregando o rastreador de mãos…';
+function pararStream(){
+  if (streamAtual){ streamAtual.getTracks().forEach(t=>t.stop()); streamAtual = null; }
+  video.srcObject = null;
+}
+function esperarVideoPronto(){
+  return new Promise((resolve, reject)=>{
+    const limite = setTimeout(()=>reject(Object.assign(new Error('A câmera abriu, mas o vídeo não começou em 8 segundos.'),{name:'TimeoutError'})), 8000);
+    const pronto = async ()=>{
+      clearTimeout(limite);
+      try{ video.muted = true; await video.play(); resolve(); }
+      catch(e){ reject(e); }
+    };
+    if (video.readyState >= 2 && video.videoWidth) pronto();
+    else video.addEventListener('loadedmetadata', pronto, { once:true });
+  });
+}
+async function abrirCamera(facing){
+  if (!window.isSecureContext) throw Object.assign(new Error('A página não está em HTTPS (contexto seguro), então o navegador bloqueia a câmera.'),{name:'InsecureContextError'});
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('navigator.mediaDevices.getUserMedia não existe neste navegador.'),{name:'NotSupportedError'});
+  const tentativas = [
+    { video:{ width:{ideal:960}, height:{ideal:540}, facingMode:{ideal:facing} }, audio:false },
+    { video:{ width:{ideal:640}, height:{ideal:480}, facingMode:{ideal:facing} }, audio:false },
+    { video:{ facingMode:{ideal:facing} }, audio:false },
+    { video:true, audio:false },
+  ];
+  let ultimoErro = null;
+  for (const constraints of tentativas){
+    try{
+      pararStream();
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      streamAtual = stream;
+      video.srcObject = stream;
+      video.playsInline = true; video.muted = true; video.autoplay = true;
+      await esperarVideoPronto();
+      const track = stream.getVideoTracks()[0];
+      const settings = track?.getSettings ? track.getSettings() : {};
+      facingAtual = settings.facingMode || facing;
+      espelhado = facingAtual !== 'environment';
+      video.classList.toggle('sem-espelho', !espelhado);
+      return stream;
+    }catch(e){
+      ultimoErro = e;
+      console.warn('Tentativa de câmera falhou:', constraints, e);
+      // Permissão negada não adianta repetir com outra resolução.
+      if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') break;
+    }
+  }
+  throw ultimoErro || new Error('Não foi possível abrir a câmera.');
+}
+async function carregarIA(){
+  marcarPasso('ia','ativo');
+  statusEl.textContent = '📷 câmera aberta! carregando a IA das mãos…';
+  let vision=null, fileset=null, erroCDN=null;
+  for (const base of ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',
+                      'https://unpkg.com/@mediapipe/tasks-vision@0.10.14']){
+    try{
+      vision = await import(base + '/vision_bundle.mjs');
+      fileset = await vision.FilesetResolver.forVisionTasks(base + '/wasm');
+      break;
+    }catch(e){ erroCDN=e; console.warn('CDN MediaPipe falhou:', base, e); }
+  }
+  if (!vision || !fileset) throw erroCDN || new Error('Não foi possível baixar a IA das mãos.');
+  const opcoes = delegate => ({
+    baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate },
+    runningMode:'VIDEO', numHands:2,
+    minHandDetectionConfidence:.5, minHandPresenceConfidence:.5, minTrackingConfidence:.5 });
   try{
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video:{ width:{ideal:960}, height:{ideal:540}, facingMode:'user' }, audio:false });
-    video.srcObject = stream;
-    await video.play();
-    const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
-    const fileset = await vision.FilesetResolver.forVisionTasks(
-      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-    landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-      baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-                    delegate:'GPU' },
-      runningMode:'VIDEO', numHands:2,
-      minHandDetectionConfidence:.5, minHandPresenceConfidence:.5, minTrackingConfidence:.5 });
-    inicio.hidden = true; rodando = true; btnFundo.hidden=false;
-    statusEl.textContent = '👀 procurando suas mãos…';
-    requestAnimationFrame(loopCamera);
+    landmarker = await vision.HandLandmarker.createFromOptions(fileset, opcoes('GPU'));
+  }catch(eGpu){
+    console.warn('MediaPipe GPU falhou, tentando CPU:', eGpu);
+    statusEl.textContent = '📷 câmera aberta! IA no modo compatível (CPU)…';
+    landmarker = await vision.HandLandmarker.createFromOptions(fileset, opcoes('CPU'));
+  }
+  marcarPasso('ia','ok'); marcarPasso('pronto','ok');
+  btnRetry.hidden = true;
+  statusEl.textContent = '👀 procurando suas mãos…';
+}
+async function iniciarCamera(facing = facingAtual){
+  if (abrindoCamera) return;
+  abrindoCamera = true;
+  btnCamera.disabled = true;
+  erroEl.hidden = true; erroEl.classList.remove('flutuante');
+  document.querySelector('.cartao').append(erroEl);
+  passosEl.hidden = false;
+  ['permissao','camera','ia','pronto'].forEach(p=>marcarPasso(p,''));
+  marcarPasso('permissao','ativo');
+  statusEl.textContent = '📷 pedindo permissão da câmera…';
+  try{
+    await abrirCamera(facing);
+    marcarPasso('permissao','ok'); marcarPasso('camera','ok');
+    // A pessoa aparece JÁ, mesmo se a IA demorar ou falhar.
+    inicio.hidden = true;
+    controlesEl.hidden = false;
+    btnFundo.hidden = false;
+    statusEl.textContent = '📷 câmera aberta! você está na tela';
+    try{
+      await carregarIA();
+    }catch(eIA){
+      marcarPasso('ia','falhou');
+      btnRetry.hidden = false;
+      statusEl.textContent = '📷 câmera aberta, mas a IA das mãos não carregou';
+      // Aviso flutuante: a pessoa continua aparecendo na câmera.
+      inicio.hidden = true;
+      document.querySelector('.palco').append(erroEl);
+      erroEl.classList.add('flutuante');
+      mostrarErro('Sua câmera abriu ✅, mas a IA das mãos falhou ao carregar.',
+        eIA, 'Confira a internet e toque em "Tentar de novo". Você continua aparecendo atrás deste aviso.');
+      return;
+    }
+    if (!rodando){ rodando = true; requestAnimationFrame(loopCamera); }
   }catch(e){
-    console.error(e);
-    erroEl.hidden = false;
-    erroEl.textContent = e && e.name === 'NotAllowedError'
-      ? '📷 A câmera foi bloqueada. Toque no cadeado/ícone da câmera na barra do navegador, permita o acesso e tente de novo — ou veja o modo demo.'
-      : '😕 Não consegui abrir a câmera neste aparelho/navegador. Tente no Chrome atualizado, ou veja o modo demo sem câmera.';
+    marcarPasso('permissao','falhou');
+    inicio.hidden = false;
+    controlesEl.hidden = true;
+    const dicas = {
+      NotAllowedError:'A câmera foi bloqueada. Toque no cadeado/ícone da câmera na barra do navegador, permita o acesso e tente de novo.',
+      NotFoundError:'Nenhuma câmera foi encontrada neste aparelho.',
+      NotReadableError:'A câmera está ocupada por outro aplicativo. Feche Zoom/Meet/câmera do celular e tente de novo.',
+      OverconstrainedError:'A câmera não aceitou a resolução pedida.',
+      AbortError:'A abertura da câmera foi interrompida. Tente de novo.',
+    };
+    mostrarErro('Não consegui abrir a câmera.', e, dicas[e?.name] || 'Tente no Chrome atualizado, ou veja o modo demo sem câmera.');
     statusEl.textContent = 'sem câmera por enquanto';
+    erroEl.scrollIntoView({behavior:'smooth', block:'center'});
+  }finally{
+    abrindoCamera = false;
+    btnCamera.disabled = false;
   }
 }
 function loopCamera(agora){
@@ -214,7 +336,9 @@ function loopCamera(agora){
   requestAnimationFrame(loopCamera);
 }
 
-document.getElementById('btn-camera').addEventListener('click', iniciarCamera);
+btnCamera.addEventListener('click', ()=>iniciarCamera(facingAtual));
+btnTrocar.addEventListener('click', ()=>iniciarCamera(facingAtual === 'environment' ? 'user' : 'environment'));
+btnRetry.addEventListener('click', ()=>iniciarCamera(facingAtual));
 const btnFundo=document.getElementById('btn-fundo');
 btnFundo.addEventListener('click',()=>{
   if(!video.videoWidth){ statusEl.textContent='📷 abra a câmera primeiro, saia do quadro e fotografe o fundo'; return; }
@@ -223,12 +347,12 @@ btnFundo.addEventListener('click',()=>{
   const f=fundoFoto.getContext('2d');
   const escala=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);
   const w=video.videoWidth*escala,h=video.videoHeight*escala;
-  f.save(); f.translate(canvas.width,0); f.scale(-1,1);
+  f.save(); if (espelhado){ f.translate(canvas.width,0); f.scale(-1,1); }
   f.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h); f.restore();
   statusEl.textContent='📷 fundo fotografado! agora dois dedos na testa ✌️';
 });
 document.getElementById('btn-demo').addEventListener('click', ()=>{
-  inicio.hidden = true; rodando = true; btnFundo.hidden=false;
+  inicio.hidden = true; rodando = true; controlesEl.hidden = false; btnFundo.hidden=false;
   statusEl.textContent = '🎬 modo demo — mãos animadas';
   requestAnimationFrame(loopDemo);
 });

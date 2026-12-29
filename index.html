@@ -6,7 +6,7 @@
 <title>Kamehameha — Hand Tracking | Kliq</title>
 <meta name="description" content="Controle poderes de anime com as mãos usando a webcam: Kamehameha e Genki Dama com hand tracking no navegador.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖐️</text></svg>">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main class="palco">
@@ -31,15 +31,25 @@
       </div>
       <button id="btn-camera" class="btn-principal">📷 Permitir câmera e começar</button>
       <button id="btn-demo" class="btn-demo">Ver modo demo (sem câmera)</button>
-      <p id="erro" class="erro" hidden></p>
+      <ol id="passos" class="passos" hidden>
+        <li data-passo="permissao">Pedindo permissão da câmera…</li>
+        <li data-passo="camera">Câmera aberta — você aparece na tela</li>
+        <li data-passo="ia">Carregando a IA das mãos…</li>
+        <li data-passo="pronto">Pronto! Faça os gestos</li>
+      </ol>
+      <div id="erro" class="erro" hidden></div>
       <p class="dica">Funciona no celular e no PC. Fique num lugar iluminado e enquadre as mãos.</p>
     </div>
   </section>
 
   <div id="poder" class="poder" hidden></div>
-  <button id="btn-fundo" class="btn-fundo" hidden>📷 Fotografar fundo vazio</button>
+  <div id="controles" class="controles" hidden>
+    <button id="btn-fundo" class="btn-ctl">📷 Fotografar fundo vazio</button>
+    <button id="btn-trocar" class="btn-ctl">🔄 Trocar câmera</button>
+    <button id="btn-retry" class="btn-ctl" hidden>↻ Tentar de novo</button>
+  </div>
   <div class="rodape">feito com MediaPipe Hands · Kliq</div>
 </main>
-<script type="module" src="script.js"></script>
+<script type="module" src="script.js?v=2"></script>
 </body>
 </html>
