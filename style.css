@@ -94,3 +94,12 @@ h1 span{color:var(--amarelo)}
   .cartao{padding:12px 20px}
   .gestos{margin:10px 0}
 }
+
+/* v4 celular: em pe ou deitado, botoes grandes, fluxo simples */
+.girar{display:none!important}
+@media (max-width:700px){
+  .btn-ctl{font-size:16px;padding:15px 20px}
+  .btn-ctl.destaque{font-size:17px}
+  .controles{bottom:max(18px,env(safe-area-inset-bottom));width:96vw}
+  .status{font-size:14px}
+}

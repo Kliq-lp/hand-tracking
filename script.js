@@ -231,17 +231,17 @@ function processar(maosBrutas, agora){
   // --- Teletransporte: dois dedos na testa (tolerante) ---
   const doisDedosNaTesta = maos.some(m=>{
     const pulso = m[0];
-    const estendido = (ponta,meio)=>dist(m[ponta],pulso) > dist(m[meio],pulso) * 1.08;
-    const naoEstendido = (ponta,meio)=>dist(m[ponta],pulso) < dist(m[meio],pulso) * 1.22;
+    const estendido = (ponta,meio)=>dist(m[ponta],pulso) > dist(m[meio],pulso) * 1.02;
+    const naoEstendido = (ponta,meio)=>dist(m[ponta],pulso) < dist(m[meio],pulso) * 1.38;
     const dedos = estendido(8,6) && estendido(12,10) && naoEstendido(16,14) && naoEstendido(20,18);
-    const naTesta = m[8].y < 0.45 && m[12].y < 0.48 && m[8].x > 0.22 && m[8].x < 0.78;
+    const naTesta = m[8].y < 0.58 && m[12].y < 0.60 && m[8].x > 0.10 && m[8].x < 0.90;
     return dedos && naTesta;
   });
   if (doisDedosNaTesta && !contando){
     ultimoGesto = agora;
     if (!gestoDesde) gestoDesde = agora;
     // confirmação curta (350ms) e só dispara uma vez até soltar o gesto
-    if (gestoArmado && agora - gestoDesde > 350){
+    if (gestoArmado && agora - gestoDesde > 220){
       gestoArmado = false;
       if (sumido) reaparecer(agora);
       else if (fundoFoto) ficarInvisivel(agora);
@@ -397,6 +397,7 @@ async function abrirCamera(facing){
   if (!window.isSecureContext) throw Object.assign(new Error('A página não está em HTTPS (contexto seguro), então o navegador bloqueia a câmera.'),{name:'InsecureContextError'});
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('navigator.mediaDevices.getUserMedia não existe neste navegador.'),{name:'NotSupportedError'});
   const tentativas = [
+    { video:{ width:{ideal:720}, height:{ideal:1280}, facingMode:{ideal:facing} }, audio:false },
     { video:{ width:{ideal:960}, height:{ideal:540}, facingMode:{ideal:facing} }, audio:false },
     { video:{ width:{ideal:640}, height:{ideal:480}, facingMode:{ideal:facing} }, audio:false },
     { video:{ facingMode:{ideal:facing} }, audio:false },
@@ -442,7 +443,7 @@ async function carregarIA(){
     baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate },
     runningMode:'VIDEO', numHands:2,
     // confiança um pouco menor = pega a mão mais fácil (a suavização segura o tremor)
-    minHandDetectionConfidence:.4, minHandPresenceConfidence:.4, minTrackingConfidence:.4 });
+    minHandDetectionConfidence:.3, minHandPresenceConfidence:.3, minTrackingConfidence:.3 });
   try{
     landmarker = await vision.HandLandmarker.createFromOptions(fileset, opcoes('GPU'));
   }catch(eGpu){
