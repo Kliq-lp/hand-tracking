@@ -6,11 +6,12 @@
 <title>Kamehameha — Hand Tracking | Kliq</title>
 <meta name="description" content="Controle poderes de anime com as mãos usando a webcam: Kamehameha, Genki Dama e teletransporte invisível com hand tracking no navegador.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖐️</text></svg>">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <main class="palco">
   <video id="camera" autoplay playsinline muted></video>
+  <img id="fundo-img" alt="" hidden>
   <canvas id="tela"></canvas>
 
   <header class="topo">
@@ -49,12 +50,13 @@
   <div id="invisivel" class="invisivel" hidden>👻 você está invisível — dois dedos na testa pra voltar</div>
   <div id="controles" class="controles" hidden>
     <button id="btn-fundo" class="btn-ctl destaque">📷 Fotografar fundo vazio</button>
+    <button id="btn-sumir" class="btn-ctl sumir">👻 Sumir agora</button>
     <button id="btn-voltar" class="btn-ctl voltar" hidden>✌️ Voltar (reaparecer)</button>
     <button id="btn-trocar" class="btn-ctl">🔄 Trocar câmera</button>
     <button id="btn-retry" class="btn-ctl" hidden>↻ Tentar de novo</button>
   </div>
   <div class="rodape">feito com MediaPipe Hands · Kliq</div>
 </main>
-<script type="module" src="script.js?v=4"></script>
+<script type="module" src="script.js?v=5"></script>
 </body>
 </html>

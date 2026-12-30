@@ -22,6 +22,9 @@ const btnTrocar = document.getElementById('btn-trocar');
 const btnRetry = document.getElementById('btn-retry');
 const btnFundo = document.getElementById('btn-fundo');
 const btnVoltar = document.getElementById('btn-voltar');
+const btnSumir = document.getElementById('btn-sumir');
+const fundoImg = document.getElementById('fundo-img');
+const DPR = 1; // v5: canvas sem multiplicar por DPR (celular leve)
 
 function marcarPasso(nome, estado){
   passosEl.hidden = false;
@@ -44,7 +47,7 @@ const params = new URLSearchParams(location.search);
 const demo = params.has('demo');
 const demoOffset = parseFloat(params.get('t') || '0') || 0;
 
-function redimensionar(){ canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio; }
+function redimensionar(){ canvas.width = innerWidth; canvas.height = innerHeight; }
 addEventListener('resize', redimensionar);
 addEventListener('orientationchange', ()=>setTimeout(redimensionar, 250));
 redimensionar();
@@ -104,7 +107,7 @@ function suavizar(maosBrutas, agora){
 }
 
 function desenharEsqueleto(maos){
-  const dpr = devicePixelRatio;
+  const dpr = DPR;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const mao of maos){
     const px = mao.map(ponto);
@@ -113,35 +116,25 @@ function desenharEsqueleto(maos){
     [0,5,9,13,17].forEach((i,j)=> j ? ctx.lineTo(px[i].x, px[i].y) : ctx.moveTo(px[i].x, px[i].y));
     ctx.closePath();
     ctx.fillStyle = 'rgba(255,210,31,.14)'; ctx.fill();
-    // ossos: brilho por baixo + núcleo claro por cima
-    for (const [largura, cor, blur] of [[7,'rgba(255,170,31,.55)',16],[3.5,'#ffd21f',10]]){
-      ctx.strokeStyle = cor; ctx.lineWidth = largura * dpr;
-      ctx.shadowColor = 'rgba(255,210,31,.9)'; ctx.shadowBlur = blur * dpr;
-      ctx.beginPath();
-      for (const [a,b] of CONEXOES){ ctx.moveTo(px[a].x, px[a].y); ctx.lineTo(px[b].x, px[b].y); }
-      ctx.stroke();
-    }
-    // juntas; pontas dos dedos maiores e brilhantes
+    ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (const [a,b] of CONEXOES){ ctx.moveTo(px[a].x, px[a].y); ctx.lineTo(px[b].x, px[b].y); }
+    ctx.stroke();
     px.forEach((q, i)=>{
-      const ponta = PONTAS.has(i);
-      ctx.beginPath();
-      ctx.arc(q.x, q.y, (ponta ? 6.5 : 4.2) * dpr, 0, 7);
-      ctx.fillStyle = ponta ? '#ffffff' : '#fff3b0';
-      ctx.shadowColor = '#ffd21f'; ctx.shadowBlur = (ponta ? 18 : 8) * dpr;
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(q.x, q.y, PONTAS.has(i) ? 5 : 3.5, 0, 7);
+      ctx.fillStyle = PONTAS.has(i) ? '#ffffff' : '#fff3b0'; ctx.fill();
     });
   }
-  ctx.shadowBlur = 0;
 }
 
 function esfera(x, y, r, cor1, cor2){
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, '#ffffff'); g.addColorStop(.35, cor1); g.addColorStop(1, cor2);
-  ctx.fillStyle = g; ctx.shadowColor = cor1; ctx.shadowBlur = r * .9;
+  ctx.fillStyle = g; ctx.shadowColor = cor1; ctx.shadowBlur = 0;
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
   for (let i=0;i<7;i++){
     const a = Math.random()*Math.PI*2, d = r*(1+Math.random()*.55);
-    ctx.strokeStyle = cor1; ctx.lineWidth = 2.5*devicePixelRatio;
+    ctx.strokeStyle = cor1; ctx.lineWidth = 2.5*DPR;
     ctx.beginPath(); ctx.moveTo(x+Math.cos(a)*r*.8, y+Math.sin(a)*r*.8);
     ctx.lineTo(x+Math.cos(a)*d, y+Math.sin(a)*d); ctx.stroke();
   }
@@ -157,39 +150,52 @@ function desenharFlash(agora){
   const a = 1 - (flashAte - agora) / 650;
   ctx.fillStyle = `rgba(255,255,255,${Math.max(0, .85 - a * .85)})`;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = 'rgba(126,226,255,.9)'; ctx.lineWidth = 3 * devicePixelRatio;
+  ctx.strokeStyle = 'rgba(126,226,255,.9)'; ctx.lineWidth = 3 * DPR;
   for (let i=0;i<26;i++){
     const y = Math.random()*canvas.height, x = Math.random()*canvas.width;
-    const l = (80 + Math.random()*220) * devicePixelRatio;
+    const l = (80 + Math.random()*220) * DPR;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + l, y); ctx.stroke();
   }
 }
 
 function ficarInvisivel(agora){
   sumido = true; flashAte = agora + 650;
-  btnVoltar.hidden = false; invisivelEl.hidden = false;
+  if (fundoFoto) { fundoImg.src = fundoFoto; fundoImg.hidden = false; }
+  video.style.visibility = 'hidden'; // esconde, NUNCA pausa (deteccao continua)
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  btnVoltar.hidden = false; btnSumir.hidden = true; invisivelEl.hidden = false;
+  mostrarPoder('TELETRANSPORTE', true);
+  setTimeout(()=>{ if (sumido) mostrarPoder('', false); }, 700);
   statusEl.textContent = '👻 TELETRANSPORTE! você está invisível';
 }
 function reaparecer(agora){
   sumido = false; flashAte = agora + 650;
-  btnVoltar.hidden = true; invisivelEl.hidden = true;
+  fundoImg.hidden = true;
+  video.style.visibility = 'visible';
+  if (video.paused) video.play().catch(()=>{});
+  btnVoltar.hidden = true; btnSumir.hidden = false; invisivelEl.hidden = true;
   statusEl.textContent = '✌️ você voltou!';
 }
+btnSumir.addEventListener('click', ()=>{
+  if (sumido) return;
+  if (fundoFoto) ficarInvisivel(performance.now());
+  else { statusEl.textContent = '📷 primeiro fotografe o fundo vazio, depois Sumir agora'; fotografarFundoComContagem(); }
+});
 btnVoltar.addEventListener('click', ()=>{ if (sumido) reaparecer(performance.now()); });
 
 // ---------- Fotografar fundo (com contagem pra sair do quadro) ----------
 function capturarFundo(){
-  if (demo){ fundoFoto = cenaDemo(); }
+  const c = document.createElement('canvas');
+  if (demo){ const d = cenaDemo(); c.width = Math.min(640, d.width); c.height = Math.round(c.width * d.height / d.width); c.getContext('2d').drawImage(d,0,0,c.width,c.height); }
   else {
     if (!video.videoWidth) return false;
-    fundoFoto = document.createElement('canvas');
-    fundoFoto.width = canvas.width; fundoFoto.height = canvas.height;
-    const f = fundoFoto.getContext('2d');
-    const escala = Math.max(canvas.width/video.videoWidth, canvas.height/video.videoHeight);
-    const w = video.videoWidth*escala, h = video.videoHeight*escala;
-    f.save(); if (espelhado){ f.translate(canvas.width,0); f.scale(-1,1); }
-    f.drawImage(video, (canvas.width-w)/2, (canvas.height-h)/2, w, h); f.restore();
+    const escala = Math.min(1, 640 / video.videoWidth);
+    c.width = Math.round(video.videoWidth*escala); c.height = Math.round(video.videoHeight*escala);
+    const f = c.getContext('2d');
+    f.save(); if (espelhado){ f.translate(c.width,0); f.scale(-1,1); }
+    f.drawImage(video, 0, 0, c.width, c.height); f.restore();
   }
+  fundoFoto = c.toDataURL('image/jpeg', .82);
   btnFundo.classList.add('pronto');
   btnFundo.textContent = '✅ Fundo pronto — refotografar';
   return true;
@@ -234,14 +240,14 @@ function processar(maosBrutas, agora){
     const estendido = (ponta,meio)=>dist(m[ponta],pulso) > dist(m[meio],pulso) * 1.02;
     const naoEstendido = (ponta,meio)=>dist(m[ponta],pulso) < dist(m[meio],pulso) * 1.38;
     const dedos = estendido(8,6) && estendido(12,10) && naoEstendido(16,14) && naoEstendido(20,18);
-    const naTesta = m[8].y < 0.58 && m[12].y < 0.60 && m[8].x > 0.10 && m[8].x < 0.90;
+    const naTesta = m[8].y < 0.68 && m[12].y < 0.70 && m[8].x > 0.03 && m[8].x < 0.97;
     return dedos && naTesta;
   });
   if (doisDedosNaTesta && !contando){
     ultimoGesto = agora;
     if (!gestoDesde) gestoDesde = agora;
     // confirmação curta (350ms) e só dispara uma vez até soltar o gesto
-    if (gestoArmado && agora - gestoDesde > 220){
+    if (gestoArmado && agora - gestoDesde > 150){
       gestoArmado = false;
       if (sumido) reaparecer(agora);
       else if (fundoFoto) ficarInvisivel(agora);
@@ -257,13 +263,7 @@ function processar(maosBrutas, agora){
   }
 
   // --- Invisível de verdade: só o fundo fotografado, sem esqueleto nem efeitos ---
-  if (sumido){
-    if (fundoFoto) ctx.drawImage(fundoFoto, 0, 0, canvas.width, canvas.height);
-    else { ctx.fillStyle = '#0b1026'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-    if (agora < flashAte){ desenharFlash(agora); mostrarPoder('TELETRANSPORTE', true); }
-    else mostrarPoder('', false);
-    return;
-  }
+  if (sumido){ return; } // fundo e <img> por cima, zero processamento por frame
 
   desenharEsqueleto(maos);
   if (agora < flashAte){ desenharFlash(agora); mostrarPoder('TELETRANSPORTE', true); return; }
@@ -278,7 +278,7 @@ function processar(maosBrutas, agora){
     const maosPraCima = maos.every(m => m[0].y < 0.40 && m[12].y < m[0].y + 0.05);
     if (maosPraCima){
       genki = Math.min(1, genki + 0.008); carga = Math.max(0, carga - .02);
-      const r = (30 + genki * 150) * devicePixelRatio * (1 + Math.sin(agora/140)*.04);
+      const r = (30 + genki * 150) * DPR * (1 + Math.sin(agora/140)*.04);
       esfera(meio.x, Math.min(a.y, b.y) - r * .9, r, 'rgba(126,226,255,.95)', 'rgba(56,182,255,0)');
       texto = 'GENKI DAMA'; modoGenki = true;
       statusEl.textContent = '🙌 segurando a Genki Dama… ' + Math.round(genki*100) + '%';
@@ -286,7 +286,7 @@ function processar(maosBrutas, agora){
       genki = Math.max(0, genki - .02);
       if (distancia < canvas.width * 0.27){ // margem maior: mais fácil juntar
         carga = Math.min(1, carga + 0.012);
-        const r = (16 + carga * 74) * devicePixelRatio * (1 + Math.sin(agora/70)*.09);
+        const r = (16 + carga * 74) * DPR * (1 + Math.sin(agora/70)*.09);
         esfera(meio.x, meio.y, r, 'rgba(126,226,255,.95)', 'rgba(56,182,255,0)');
         texto = carga > .25 ? 'KAMEHAMEHA' : 'KAME… HAME…';
         statusEl.textContent = carga >= 1 ? '💥 SOLTA! afaste as mãos!' : '🤲 carregando… ' + Math.round(carga*100) + '%';
@@ -306,15 +306,15 @@ function processar(maosBrutas, agora){
 
   if (agora < raioAte && raioDe){
     texto = 'KAMEHAMEHA';
-    const tremor = () => (Math.random()-.5) * 26 * devicePixelRatio;
+    const tremor = () => (Math.random()-.5) * 26 * DPR;
     for (const [largura, cor] of [[150,'rgba(56,182,255,.35)'],[92,'rgba(126,226,255,.75)'],[44,'rgba(255,255,255,.95)']]){
-      ctx.strokeStyle = cor; ctx.lineWidth = largura * devicePixelRatio; ctx.lineCap = 'round';
-      ctx.shadowColor = '#38b6ff'; ctx.shadowBlur = 60 * devicePixelRatio;
+      ctx.strokeStyle = cor; ctx.lineWidth = largura * DPR; ctx.lineCap = 'round';
+      
       ctx.beginPath(); ctx.moveTo(raioDe.x, raioDe.y);
       ctx.lineTo(canvas.width/2 + tremor(), -60); ctx.stroke();
     }
     ctx.shadowBlur = 0;
-    esfera(raioDe.x, raioDe.y, 66*devicePixelRatio, 'rgba(126,226,255,.95)', 'rgba(56,182,255,0)');
+    esfera(raioDe.x, raioDe.y, 66*DPR, 'rgba(126,226,255,.95)', 'rgba(56,182,255,0)');
   }
   mostrarPoder(texto, modoGenki);
 }
@@ -372,7 +372,7 @@ function loopDemo(agora){
   } else { // repete o gesto -> volta
     maos = maoTeletransporte(agora);
   }
-  processar(maos, agora);
+  if (!params.has('slow') || agora - (loopDemo.ultimo||0) >= 66){ loopDemo.ultimo = agora; processar(maos, agora); }
   requestAnimationFrame(loopDemo);
 }
 
@@ -397,9 +397,8 @@ async function abrirCamera(facing){
   if (!window.isSecureContext) throw Object.assign(new Error('A página não está em HTTPS (contexto seguro), então o navegador bloqueia a câmera.'),{name:'InsecureContextError'});
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('navigator.mediaDevices.getUserMedia não existe neste navegador.'),{name:'NotSupportedError'});
   const tentativas = [
-    { video:{ width:{ideal:720}, height:{ideal:1280}, facingMode:{ideal:facing} }, audio:false },
-    { video:{ width:{ideal:960}, height:{ideal:540}, facingMode:{ideal:facing} }, audio:false },
-    { video:{ width:{ideal:640}, height:{ideal:480}, facingMode:{ideal:facing} }, audio:false },
+    { video:{ width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:24, max:30}, facingMode:{ideal:facing} }, audio:false },
+    { video:{ width:{ideal:480}, height:{ideal:640}, frameRate:{ideal:24, max:30}, facingMode:{ideal:facing} }, audio:false },
     { video:{ facingMode:{ideal:facing} }, audio:false },
     { video:true, audio:false },
   ];
@@ -506,12 +505,19 @@ async function iniciarCamera(facing = facingAtual){
     btnCamera.disabled = false;
   }
 }
+const mini = document.createElement('canvas'); const miniCtx = mini.getContext('2d');
+let ultimaDeteccao = 0;
 function loopCamera(agora){
   if (!rodando) return;
-  if (video.currentTime !== ultimoTempoVideo && video.readyState >= 2){
-    ultimoTempoVideo = video.currentTime;
+  // v5: deteccao no maximo ~15/s, em frame reduzido (320px) — video roda livre
+  if (agora - ultimaDeteccao >= 66 && video.readyState >= 2 && video.videoWidth){
+    ultimaDeteccao = agora;
     try{
-      const r = landmarker.detectForVideo(video, agora);
+      const esc = Math.min(1, 320 / Math.max(video.videoWidth, video.videoHeight));
+      mini.width = Math.max(2, Math.round(video.videoWidth*esc));
+      mini.height = Math.max(2, Math.round(video.videoHeight*esc));
+      miniCtx.drawImage(video, 0, 0, mini.width, mini.height);
+      const r = landmarker.detectForVideo(mini, agora);
       processar(r.landmarks || [], agora);
     }catch(e){ /* quadro pulado */ }
   }
